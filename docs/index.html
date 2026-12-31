@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MA60</title><style>
+body{font:14px sans-serif;margin:8px}.w{overflow:auto;max-height:75vh}table{border-collapse:collapse}
+td,th{border:1px solid #ccc;padding:4px 6px;white-space:nowrap}thead{position:sticky;top:0;background:#eef}
+th{cursor:pointer}input{width:70px}button{padding:8px;margin:4px 0}td:first-child{color:#06c}</style>
+<h3>Coin bật ở MA60</h3><p>Cập nhật 31/12/2026 09:52 UTC, 1098 coin, 0 lỗi. <a href="ma60.xlsx">Tải Excel</a></p>
+<h4 id="pt">Đề xuất lúc này</h4><div id="picks" class="w">Chưa có dữ liệu.</div><h4>Tất cả coin</h4>
+<p>Ô lọc: cột số gõ 70 hoặc &gt;=70, &lt;30. Cột khung gõ H4 hoặc H4,H12. Nhóm vốn hóa gõ 101-200 hoặc 101-200,201-300 (dữ liệu CoinGecko). Bấm tiêu đề để sắp xếp, bấm tên coin để xem từng lần chạm.</p>
+<button id="clr">Xóa bộ lọc</button> <span id="n"></span><div id="hist" class="w"></div>
+<div class="w"><table><thead></thead><tbody></tbody></table></div>
+<script>
+const C={coin:"Coin",khung:"Khung",hang_vh:"Hạng vốn hóa",nhom_vh:"Nhóm vốn hóa",so_lan_cham:"Số lần chạm",ty_le_ATR:"Bật 1,2 ATR %",ty_le_10pct:"Bật 10% %",ty_le_thung:"Thủng %",tang_trung_vi:"Tăng trung vị %",lan_khi_trend_len:"Lần khi trend lên",ty_le_khi_trend_len:"Bật khi trend lên %",lan_dau:"Lần đầu",lan_cuoi:"Lần cuối",diem:"Điểm"};
+const K=Object.keys(C),$=q=>document.querySelector(q);
+let rows=[],F={},S=["diem",-1];
+try{F=JSON.parse(localStorage.ma60||"{}")}catch(e){}
+function ok(v,q,k){
+ q=q.trim().toUpperCase();if(!q)return true;
+ if(k=="khung"||k=="nhom_vh")return q.split(",").map(x=>x.trim()).includes(v);
+ if(k=="coin"||k.startsWith("lan_d")||k=="lan_cuoi")return String(v).toUpperCase().includes(q);
+ const m=q.match(/^(>=|<=|>|<|=)?\s*(-?[\d.]+)$/);if(!m)return true;
+ if(v==null)return false;
+ const n=+m[2],o=m[1]||">=";
+ return o==">="?v>=n:o=="<="?v<=n:o==">"?v>n:o=="<"?v<n:v==n}
+function draw(){
+ const r=rows.filter(x=>K.every(k=>ok(x[k],F[k]||"",k)));
+ const [k,d]=S;r.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*d);
+ $("tbody").innerHTML=r.slice(0,300).map(x=>"<tr>"+K.map(k=>"<td>"+(x[k]??"")+"</td>").join("")+"</tr>").join("");
+ $("#n").textContent=r.length+" dòng"+(r.length>300?" (hiện 300, hãy lọc thêm)":"")}
+function head(){
+ $("thead").innerHTML="<tr>"+K.map(k=>`<th data-k="${k}">${C[k]}</th>`).join("")+"</tr><tr>"+K.map(k=>`<td><input data-k="${k}" aria-label="Lọc ${C[k]}"></td>`).join("")+"</tr>";
+ document.querySelectorAll("input").forEach(i=>{i.value=F[i.dataset.k]||"";i.oninput=()=>{F[i.dataset.k]=i.value;try{localStorage.ma60=JSON.stringify(F)}catch(e){}draw()}});
+ document.querySelectorAll("th").forEach(h=>h.onclick=()=>{S=[h.dataset.k,S[0]==h.dataset.k?-S[1]:-1];draw()})}
+$("#clr").onclick=()=>{F={};try{localStorage.removeItem("ma60")}catch(e){}head();draw()};
+$("tbody").onclick=async e=>{
+ const td=e.target.closest("td");if(!td||td.cellIndex)return;
+ const c=td.textContent,t=td.nextSibling.textContent,h=await(await fetch("h/"+encodeURIComponent(c)+".json")).json();
+ $("#hist").innerHTML=`<h4>${c} ${t} (giờ VN, mở nến)</h4><table><tr><th>Thời gian<th>MA60<th>Tăng từ đáy %<th>Kết quả</tr>`+h[t].map(x=>"<tr><td>"+x.join("<td>")).join("")+"</table>";
+ $("#hist").scrollIntoView()};
+fetch("picks.json",{cache:"no-store"}).then(r=>r.json()).then(p=>{
+ $("#pt").textContent="Đề xuất lúc "+p.luc+" (giờ VN)";
+ $("#picks").innerHTML=p.ds.length?"<table><tr><th>"+"Hạng,Coin,Khung,Cách MA %,Bật %,Số lần,Thủng %,Vào,SL,TP1,TP2,Điểm,Top vốn hóa".split(",").join("<th>")+"</tr>"+p.ds.map(x=>"<tr><td>"+x.join("<td>")).join("")+"</table>":"Hiện chưa coin nào đạt điều kiện."}).catch(()=>{});
+head();fetch("data.json").then(r=>r.json()).then(d=>{rows=d;draw()});
+</script>
